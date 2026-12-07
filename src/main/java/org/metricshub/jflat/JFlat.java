@@ -35,7 +35,6 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
-import javax.json.Json;
 import javax.json.JsonArray;
 import javax.json.JsonException;
 import javax.json.JsonNumber;
@@ -44,6 +43,7 @@ import javax.json.JsonReader;
 import javax.json.JsonString;
 import javax.json.JsonStructure;
 import javax.json.JsonValue;
+import javax.json.spi.JsonProvider;
 import javax.json.stream.JsonLocation;
 import javax.json.stream.JsonParser;
 import javax.json.stream.JsonParser.Event;
@@ -61,6 +61,11 @@ import javax.json.stream.JsonParsingException;
  *
  */
 public class JFlat {
+
+	/**
+	 * Looked up once: Json.createReader() and Json.createParser() run a ServiceLoader scan of the classpath on every call
+	 */
+	private static final JsonProvider JSON_PROVIDER = JsonProvider.provider();
 
 	private TreeMap<String, String> map = new TreeMap<>(String.CASE_INSENSITIVE_ORDER); // IMPORTANT: The map is case iNsEnSiTiVe!
 	private ArrayList<String> arrayPaths = new ArrayList<>();
@@ -163,7 +168,7 @@ public class JFlat {
 		}
 
 		// Read the JSON source
-		JsonReader reader = Json.createReader(inputReader);
+		JsonReader reader = JSON_PROVIDER.createReader(inputReader);
 		JsonStructure root;
 
 		try {
@@ -225,7 +230,7 @@ public class JFlat {
 	 * @return true when the document can be read by events
 	 */
 	private static boolean isEventParsable(String json) {
-		JsonParser parser = Json.createParser(new StringReader(json));
+		JsonParser parser = JSON_PROVIDER.createParser(new StringReader(json));
 		try {
 			Event event = parser.next();
 			if (event != Event.START_OBJECT && event != Event.START_ARRAY) {
@@ -982,7 +987,7 @@ public class JFlat {
 		// What the units must keep, null to keep everything
 		PathNode needed = neededPaths(pathElementArray, first + 1, csvProperties);
 
-		JsonParser parser = Json.createParser(new StringReader(source));
+		JsonParser parser = JSON_PROVIDER.createParser(new StringReader(source));
 		try {
 			if (parser.next() != Event.START_OBJECT) {
 				throw new DefaultModeRequiredException();
